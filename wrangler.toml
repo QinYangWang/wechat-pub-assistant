@@ -5,11 +5,21 @@ compatibility_date = "2024-09-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "wechat-pub-assistant-db"
-database_id = "<your-database-id>"
+database_id = "37f80e8c-0184-4971-985f-93dbb7a1045a"
 
 [assets]
 directory = "dist"
 binding = "ASSETS"
+
+[[secrets_store_secrets]]
+binding = "JWT_SECRET_STORE"
+store_id = "455d32eb31fa4815afa2296e052bef13"
+secret_name = "JWT_SECRET"
+
+[[secrets_store_secrets]]
+binding = "KIMI_API_KEY_STORE"
+store_id = "455d32eb31fa4815afa2296e052bef13"
+secret_name = "KIMI_API_KEY"
 
 [vars]
 KIMI_BASE_URL = "https://api.moonshot.cn/v1"

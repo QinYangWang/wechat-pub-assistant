@@ -1,10 +1,14 @@
 export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
-  KIMI_API_KEY: string;
+  KIMI_API_KEY_STORE: SecretsStoreSecret;
   KIMI_BASE_URL?: string;
   KIMI_MODEL?: string;
-  JWT_SECRET: string;
+  JWT_SECRET_STORE: SecretsStoreSecret;
+}
+
+interface SecretsStoreSecret {
+  get(): Promise<string>;
 }
 
 const corsHeaders = {
@@ -53,7 +57,8 @@ async function requireAuth(request: Request, env: Env) {
   const auth = request.headers.get('Authorization') || '';
   const token = auth.replace(/^Bearer\s+/i, '');
   if (!token) throw new Error('Unauthorized');
-  return await verifyJWT(token, env.JWT_SECRET);
+  const secret = await env.JWT_SECRET_STORE.get();
+  return await verifyJWT(token, secret);
 }
 
 function stripTags(html: string) {
@@ -81,9 +86,10 @@ export default {
         if (!username || !password) {
           return json({ error: 'username and password required' }, 400);
         }
-        const passwordHash = await hashPassword(password, env.JWT_SECRET);
+        const secret = await env.JWT_SECRET_STORE.get();
+        const passwordHash = await hashPassword(password, secret);
         await env.DB.prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)').bind(username, passwordHash).run();
-        const token = await signJWT({ sub: username }, env.JWT_SECRET);
+        const token = await signJWT({ sub: username }, secret);
         return json({ success: true, token });
       } catch (e) {
         const msg = (e as Error).message;
@@ -99,9 +105,10 @@ export default {
         if (!username || !password) return json({ error: 'username and password required' }, 400);
         const row = await env.DB.prepare('SELECT password_hash FROM users WHERE username = ?').bind(username).first<{ password_hash: string }>();
         if (!row) return json({ error: 'invalid credentials' }, 401);
-        const passwordHash = await hashPassword(password, env.JWT_SECRET);
+        const secret = await env.JWT_SECRET_STORE.get();
+        const passwordHash = await hashPassword(password, secret);
         if (row.password_hash !== passwordHash) return json({ error: 'invalid credentials' }, 401);
-        const token = await signJWT({ sub: username }, env.JWT_SECRET);
+        const token = await signJWT({ sub: username }, secret);
         return json({ success: true, token });
       } catch (e) {
         return json({ error: (e as Error).message }, 500);
@@ -135,7 +142,7 @@ export default {
         const { rawHtml, styleText } = body;
         if (!rawHtml) return json({ error: 'rawHtml required' }, 400);
 
-        const apiKey = env.KIMI_API_KEY;
+        const apiKey = await env.KIMI_API_KEY_STORE.get();
         if (!apiKey) return json({ error: 'KIMI_API_KEY not configured' }, 500);
 
         const baseUrl = (env.KIMI_BASE_URL || 'https://api.moonshot.cn/v1').replace(/\/$/, '');
