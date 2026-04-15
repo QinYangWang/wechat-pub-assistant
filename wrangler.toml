@@ -1,0 +1,16 @@
+name = "wechat-pub-assistant"
+main = "worker/index.ts"
+compatibility_date = "2024-09-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "wechat-pub-assistant-db"
+database_id = "<your-database-id>"
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+
+[vars]
+KIMI_BASE_URL = "https://api.moonshot.cn/v1"
+KIMI_MODEL = "kimi-k2-5-coder"
